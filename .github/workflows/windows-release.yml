@@ -20,11 +20,12 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
         
-      - name: Build Windows
+        name: Build Windows
         run: flutter build windows --release
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4 # Aggiornato a v4
+        uses: actions/upload-artifact@v4
         with:
           name: Studio-Amodeo-Windows-Exe
-          path: build/windows/runner/Release/
+          # Abbiamo cambiato questo percorso qui sotto:
+          path: build/windows/x64/runner/Release/
