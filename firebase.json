@@ -1,0 +1,55 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "studio-amodeo-5e852",
+          "appId": "1:125632917620:android:06266e57834ed6342e2121",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "studio-amodeo-5e852",
+          "appId": "1:125632917620:ios:6e5576aac61625cd2e2121",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "macos": {
+        "default": {
+          "projectId": "studio-amodeo-5e852",
+          "appId": "1:125632917620:ios:6e5576aac61625cd2e2121",
+          "uploadDebugSymbols": false,
+          "fileOutput": "macos/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "studio-amodeo-5e852",
+          "configurations": {
+            "android": "1:125632917620:android:06266e57834ed6342e2121",
+            "ios": "1:125632917620:ios:6e5576aac61625cd2e2121",
+            "macos": "1:125632917620:ios:6e5576aac61625cd2e2121",
+            "web": "1:125632917620:web:740b47ec709da88d2e2121",
+            "windows": "1:125632917620:web:290cb3e5c35c2f242e2121"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

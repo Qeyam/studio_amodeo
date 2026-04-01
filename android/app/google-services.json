@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "125632917620",
+    "project_id": "studio-amodeo-5e852",
+    "storage_bucket": "studio-amodeo-5e852.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:125632917620:android:06266e57834ed6342e2121",
+        "android_client_info": {
+          "package_name": "com.example.studio_amodeo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApe_KCa8SAs97noKkdT1N-WHmq-ekjCJA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
