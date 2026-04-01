@@ -7,7 +7,7 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4 # Aggiornato a v4
+      - uses: actions/checkout@v4
       
       - name: Install Flutter
         uses: subosito/flutter-action@v2
@@ -20,12 +20,13 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
         
-        name: Build Windows
+      - name: Build Windows
         run: flutter build windows --release
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Studio-Amodeo-Windows-Exe
-          # Abbiamo cambiato questo percorso qui sotto:
-          path: build/windows/x64/runner/Release/
+          # Usiamo il doppio asterisco: trova tutto quello che c'è in Release
+          path: build/windows/**/Release/
+          
