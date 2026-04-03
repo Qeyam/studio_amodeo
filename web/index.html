@@ -26,6 +26,11 @@
     }
   </script>
 </head>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('firebase-messaging-sw.js');
+}
+</script>
 <body>
   <script>
     window.addEventListener('load', function(ev) {

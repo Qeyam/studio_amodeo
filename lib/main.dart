@@ -23,12 +23,11 @@ import 'package:pdf/pdf.dart';
 //
 // NOTIFICHE UNIVERSALI (ANDROID, iOS, WEB PWA, WINDOWS)
 //
+// --- 1. SERVIZIO NOTIFICHE E ALLARMI (COMPLETO) ---
 class NotificationService {
-  static final FlutterLocalNotificationsPlugin _plugin =
-      FlutterLocalNotificationsPlugin();
+  static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
 
-  static const AndroidNotificationChannel _androidChannel =
-      AndroidNotificationChannel(
+  static const AndroidNotificationChannel _androidChannel = AndroidNotificationChannel(
     'studio_amodeo',
     'Allarmi Studio Amodeo',
     description: 'Notifiche e promemoria di Studio Amodeo',
@@ -44,31 +43,21 @@ class NotificationService {
       debugPrint('Errore timezone: $e');
     }
 
-    const AndroidInitializationSettings androidInit =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
-
-    const DarwinInitializationSettings darwinInit =
-        DarwinInitializationSettings(
+    const AndroidInitializationSettings androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const DarwinInitializationSettings darwinInit = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
       requestSoundPermission: true,
     );
 
-    const InitializationSettings initSettings = InitializationSettings(
-      android: androidInit,
-      iOS: darwinInit,
-      macOS: darwinInit,
-    );
-
     await _plugin.initialize(
-      initSettings,
+      const InitializationSettings(android: androidInit, iOS: darwinInit, macOS: darwinInit),
       onDidReceiveNotificationResponse: (resp) {
         debugPrint("Notifica cliccata: ${resp.payload}");
       },
     );
 
-    final androidImpl = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final androidImpl = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await androidImpl?.createNotificationChannel(_androidChannel);
   }
 
@@ -87,49 +76,31 @@ class NotificationService {
   static Future<void> showInstant(String titolo, String corpo) async {
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
-        _androidChannel.id,
-        _androidChannel.name,
+        _androidChannel.id, _androidChannel.name,
         channelDescription: _androidChannel.description,
-        importance: Importance.max,
-        priority: Priority.high,
-        playSound: true,
+        importance: Importance.max, priority: Priority.high, playSound: true,
       ),
       iOS: const DarwinNotificationDetails(),
       macOS: const DarwinNotificationDetails(),
     );
-
-    await _plugin.show(
-      DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      titolo,
-      corpo,
-      details,
-    );
+    await _plugin.show(DateTime.now().millisecondsSinceEpoch ~/ 1000, titolo, corpo, details);
   }
 
-  static Future<void> scheduleNotification(
-      int id, String titolo, String corpo, DateTime data) async {
+  static Future<void> scheduleNotification(int id, String titolo, String corpo, DateTime data) async {
     if (kIsWeb) return;
     try {
       final tzDate = tz.TZDateTime.from(data, tz.local);
       await _plugin.zonedSchedule(
-        id,
-        titolo,
-        corpo,
-        tzDate,
+        id, titolo, corpo, tzDate,
         NotificationDetails(
           android: AndroidNotificationDetails(
-            _androidChannel.id,
-            _androidChannel.name,
-            channelDescription: _androidChannel.description,
-            importance: Importance.max,
-            priority: Priority.high,
-            playSound: true,
+            _androidChannel.id, _androidChannel.name,
+            importance: Importance.max, priority: Priority.high, playSound: true,
           ),
           iOS: const DarwinNotificationDetails(),
           macOS: const DarwinNotificationDetails(),
         ),
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
     } catch (e) {
@@ -142,46 +113,16 @@ class NotificationService {
     try {
       await _plugin.cancelAll();
       final now = DateTime.now();
-
-      final sezioniSnap =
-          await FirebaseFirestore.instance.collection('sezioni').get();
-      final sezioniConNotifiche = <String>{};
-      
-      for (var sez in sezioniSnap.docs) {
-        final data = sez.data();
-        bool notifAttive = data['notifiche'] ?? true;
-        String assegnato = data['assegnatoA'] ?? 'Tutti';
-
-        if (profileFilter != null &&
-            profileFilter != 'Studio' &&
-            profileFilter != 'Roberto') {
-          if (assegnato != 'Tutti' && assegnato != profileFilter) continue;
-        }
-
-        if (notifAttive) {
-          sezioniConNotifiche.add(sez.id);
-        }
-      }
-
-      final snap = await FirebaseFirestore.instance
-          .collection('scadenze')
-          .where('completata', isEqualTo: false)
-          .get();
+      final snap = await FirebaseFirestore.instance.collection('scadenze').where('completata', isEqualTo: false).get();
 
       for (var doc in snap.docs) {
         final data = doc.data();
-        String idSezione = data['id_sezione'] ?? '';
-
-        if (!sezioniConNotifiche.contains(idSezione)) continue;
-
         if (data.containsKey('data')) {
           final dt = (data['data'] as Timestamp).toDate();
           if (dt.isAfter(now)) {
             await scheduleNotification(
-              doc.id.hashCode,
-              "Scadenza Studio",
-              "${data['titolo'] ?? 'Scadenza'} - ${data['cliente'] ?? 'Cliente'}",
-              dt,
+              doc.id.hashCode, "Scadenza Studio",
+              "${data['titolo'] ?? 'Scadenza'} - ${data['cliente'] ?? 'Cliente'}", dt,
             );
           }
         }
@@ -192,39 +133,45 @@ class NotificationService {
   }
 
   static Future<void> testNotification() async {
-    await showInstant(
-        "Test Notifica", "Le notifiche funzionano correttamente.");
+    await showInstant("Test Notifica", "Le notifiche di Studio Amodeo funzionano correttamente.");
   }
 }
 
+// --- 2. GESTIONE MESSAGGI BACKGROUND ---
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  debugPrint("Messaggio ricevuto in background: ${message.notification?.title}");
-  if (!kIsWeb) {
-    await NotificationService.showInstant(
-        message.notification?.title ?? "Notifica",
-        message.notification?.body ?? "");
-  }
 }
 
+// --- 3. MAIN (PUNTO DI PARTENZA) ---
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   await NotificationService.init();
+  
   if (kIsWeb) await NotificationService.requestWebPermissions();
+
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    NotificationService.showInstant(
+      message.notification?.title ?? "Notifica", 
+      message.notification?.body ?? ""
+    );
+  });
+
   runApp(const StudioAmodeoApp());
 }
 
+// --- 4. CLASSE PRINCIPALE (MATERIAL APP) ---
 class StudioAmodeoApp extends StatelessWidget {
   const StudioAmodeoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Studio Amodeo',
       debugShowCheckedModeBanner: false,
+      title: 'Studio Amodeo',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
@@ -234,16 +181,17 @@ class StudioAmodeoApp extends StatelessWidget {
   }
 }
 
+// --- 5. AUTH WRAPPER (LOGICA DI ACCESSO) ---
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-              body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         if (snapshot.hasData) return const HomePage();
         return const LoginPage();
@@ -252,6 +200,7 @@ class AuthWrapper extends StatelessWidget {
   }
 }
 
+// --- 6. PAGINA DI LOGIN ---
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
   @override
@@ -271,8 +220,7 @@ class _LoginPageState extends State<LoginPage> {
           email: _email.text.trim(), password: _pass.text.trim());
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text("Errore: $e")));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Errore: $e")));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -286,25 +234,14 @@ class _LoginPageState extends State<LoginPage> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(30),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.account_balance, size: 80, color: Colors.blue),
               const SizedBox(height: 20),
-              TextField(
-                  controller: _email,
-                  decoration: const InputDecoration(
-                      labelText: "Email Studio", border: OutlineInputBorder())),
+              TextField(controller: _email, decoration: const InputDecoration(labelText: "Email Studio", border: OutlineInputBorder())),
               const SizedBox(height: 15),
-              TextField(
-                  controller: _pass,
-                  decoration: const InputDecoration(
-                      labelText: "Password", border: OutlineInputBorder()),
-                  obscureText: true),
+              TextField(controller: _pass, decoration: const InputDecoration(labelText: "Password", border: OutlineInputBorder()), obscureText: true),
               const SizedBox(height: 20),
-              _loading
-                  ? const CircularProgressIndicator()
-                  : ElevatedButton(
-                      onPressed: _login, child: const Text("ACCEDI STUDIO")),
+              _loading ? const CircularProgressIndicator() : ElevatedButton(onPressed: _login, child: const Text("ACCEDI")),
             ],
           ),
         ),
