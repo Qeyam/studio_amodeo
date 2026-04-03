@@ -30,6 +30,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  excel: ^4.0.3
+  pdf: ^3.10.7
+  printing: ^5.11.0
+  file_picker: ^8.0.0
+  path_provider: ^2.1.5
+  url_launcher: ^6.2.5  
   firebase_core: ^3.0.0
   cloud_firestore: ^5.0.0
   firebase_auth: ^5.0.0
@@ -38,6 +44,7 @@ dependencies:
   timezone: ^0.9.4
   cupertino_icons: ^1.0.8
   firebase_messaging: ^15.2.10
+  open_filex: ^4.7.0
 
 dev_dependencies:
   flutter_test:
