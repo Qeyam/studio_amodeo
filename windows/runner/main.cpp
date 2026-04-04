@@ -4,8 +4,11 @@
 #include <shobjidl_core.h>
 #include <dispatcherqueue.h>
 
+#pragma comment(lib, "CoreMessaging.lib")
+
 #include "flutter_window.h"
 #include "utils.h"
+
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ LPWSTR command_line, _In_ int show_command) {
