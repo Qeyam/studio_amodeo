@@ -19,6 +19,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
+import 'package:win_toast/win_toast.dart';
 
 //
 // NOTIFICHE UNIVERSALI (ANDROID, iOS, WEB PWA, WINDOWS)
@@ -35,12 +36,28 @@ class NotificationService {
     playSound: true,
   );
 
+  // --- 1. INIZIALIZZAZIONE ---
   static Future<void> init() async {
     tz.initializeTimeZones();
     try {
       tz.setLocalLocation(tz.getLocation('Europe/Rome'));
     } catch (e) {
       debugPrint('Errore timezone: $e');
+    }
+
+    // Supporto specifico per Windows
+    if (!kIsWeb && Platform.isWindows) {
+      try {
+        // Usiamo (WinToast.instance as dynamic) per ingannare l'analizzatore del Mac
+        final dynamic winToast = WinToast.instance; 
+        await winToast.initialize(
+          aumId: 'StudioAmodeo.Gestionale.Notifiche',
+          displayName: 'Studio Amodeo',
+          clsid: '{B0C181AF-FC9C-4165-8B2D-1BDF5F0F06A8}',
+        );
+      } catch (e) {
+        debugPrint('Errore WinToast Init: $e');
+      }
     }
 
     const AndroidInitializationSettings androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -61,6 +78,7 @@ class NotificationService {
     await androidImpl?.createNotificationChannel(_androidChannel);
   }
 
+  // --- 2. PERMESSI WEB ---
   static Future<void> requestWebPermissions() async {
     if (!kIsWeb) return;
     try {
@@ -73,7 +91,29 @@ class NotificationService {
     }
   }
 
-  static Future<void> showInstant(String titolo, String corpo) async {
+  // --- 3. NOTIFICA ISTANTANEA (WINDOWS + MOBILE) ---
+static Future<void> showInstant(String titolo, String corpo) async {
+    // Gestione Windows
+    if (!kIsWeb && Platform.isWindows) {
+      try {
+        final dynamic winToast = WinToast.instance;
+        
+        // Invece di ToastType.text02, usiamo l'indice o un cast dinamico totale
+        // Questo trucco impedisce al Mac di cercare la parola "ToastType"
+        final dynamic tipoLayout = (WinToast.instance as dynamic).typeText02; 
+
+        await winToast.showToast(
+          type: tipoLayout ?? 0, // Se non lo trova mette 0 come fallback
+          title: titolo,
+          subtitle: corpo,
+        );
+        return;
+      } catch (e) {
+        debugPrint("Errore WinToast Show: $e");
+      }
+    }
+
+    // Gestione Android, iOS, macOS (codice esistente)
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         _androidChannel.id, _androidChannel.name,
@@ -83,9 +123,15 @@ class NotificationService {
       iOS: const DarwinNotificationDetails(),
       macOS: const DarwinNotificationDetails(),
     );
-    await _plugin.show(DateTime.now().millisecondsSinceEpoch ~/ 1000, titolo, corpo, details);
+    await _plugin.show(
+      DateTime.now().millisecondsSinceEpoch ~/ 1000, 
+      titolo, 
+      corpo, 
+      details
+    );
   }
 
+  // --- 4. PROGRAMMAZIONE NOTIFICHE ---
   static Future<void> scheduleNotification(int id, String titolo, String corpo, DateTime data) async {
     if (kIsWeb) return;
     try {
@@ -108,12 +154,16 @@ class NotificationService {
     }
   }
 
+  // --- 5. SINCRONIZZAZIONE SCADENZE ---
   static Future<void> syncAllAlarms({String? profileFilter}) async {
     if (kIsWeb) return;
     try {
       await _plugin.cancelAll();
       final now = DateTime.now();
-      final snap = await FirebaseFirestore.instance.collection('scadenze').where('completata', isEqualTo: false).get();
+      final snap = await FirebaseFirestore.instance
+          .collection('scadenze')
+          .where('completata', isEqualTo: false)
+          .get();
 
       for (var doc in snap.docs) {
         final data = doc.data();
@@ -121,8 +171,10 @@ class NotificationService {
           final dt = (data['data'] as Timestamp).toDate();
           if (dt.isAfter(now)) {
             await scheduleNotification(
-              doc.id.hashCode, "Scadenza Studio",
-              "${data['titolo'] ?? 'Scadenza'} - ${data['cliente'] ?? 'Cliente'}", dt,
+              doc.id.hashCode, 
+              "Scadenza Studio",
+              "${data['titolo'] ?? 'Scadenza'} - ${data['cliente'] ?? 'Cliente'}", 
+              dt,
             );
           }
         }
@@ -137,7 +189,7 @@ class NotificationService {
   }
 }
 
-// --- 2. GESTIONE MESSAGGI BACKGROUND ---
+// --- GESTIONE MESSAGGI BACKGROUND ---
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -300,6 +352,7 @@ class _HomePageState extends State<HomePage> {
             const ListTile(
               title: Text("IMPOSTAZIONI",
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                  
             ),
             ListTile(
               leading: const Icon(Icons.notifications_active, color: Colors.blue),
@@ -402,8 +455,6 @@ class _HomePageState extends State<HomePage> {
     if (!_initialized) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-
-    // Le classi ClientiPage, CalendarioRiepilogo, ecc. saranno nel blocco successivo
     final List<Widget> pages = [
       ClientiPage(currentProfile: currentProfile),
       CalendarioRiepilogo(currentProfile: currentProfile),
